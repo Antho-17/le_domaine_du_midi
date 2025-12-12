@@ -5,14 +5,14 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* --- 2. STATE (Données globales) --- */
 const state = {
-    // Les clés de l'objet "data" doivent correspondre aux IDs utilisés
+    // Données des logements
     data: {
         villa: { 
-            id: 'villa', // Ajout ID
+            id: 'villa',
             title: "Le Gecko", 
             location: "Rez de chaussée", 
             price: 60, 
-            desc: "Un studio charmant entre terre et mer.", 
+            desc: "Un studio charmant entre terre et mer, idéal pour les couples.", 
             photos: ["https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=800","https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?w=800"], 
             reservedDates: [] 
         },
@@ -21,12 +21,15 @@ const state = {
             title: "La Cigale", 
             location: "1er étage", 
             price: 90, 
-            desc: "T2 spacieux entre terre et mer.", 
+            desc: "T2 spacieux avec vue imprenable, parfait pour les familles.", 
             photos: ["https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800","https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800"], 
             reservedDates: [] 
         }
     },
+    // Utilisateur
     user: JSON.parse(localStorage.getItem('site_user')) || { isLoggedIn: false, firstname: "", lastname: "", email: "", phone: "" },
+    
+    // Variables temporaires
     currentLogementId: null,
     currentDetailPhotoIndex: 0,
     booking: { start: null, end: null },
@@ -36,55 +39,70 @@ const state = {
 };
 
 /* --- 3. DOM ELEMENTS (Cache) --- */
-// On met en cache les éléments qu'on utilise souvent pour éviter de les chercher tout le temps
 const views = {
     home: document.getElementById('home-view'),
     detail: document.getElementById('detail-view'),
-    account: document.getElementById('account-view'),
+    profile: document.getElementById('profile-view'),  
+    bookings: document.getElementById('bookings-view'),
     admin: document.getElementById('admin-view')
 };
 
 /* --- 4. INITIALISATION --- */
 document.addEventListener('DOMContentLoaded', () => {
-    renderListings(); // Génère le HTML des maisons
+    renderListings(); // Génère les cartes
     checkCookieConsent();
     updateAllRatings();
-    setupEventListeners(); // Attache les clics
+    setupEventListeners(); // Active les boutons
     checkAuthOnLoad();
 });
 
-/* --- 5. LOGIQUE NAVIGATION & UI --- */
+/* --- 5. LOGIQUE NAVIGATION --- */
 function switchView(viewName) {
-    Object.values(views).forEach(el => el.classList.add('hidden')); // Cache tout
+    // Cache toutes les vues
+    Object.values(views).forEach(el => { if(el) el.classList.add('hidden'); });
+    
+    // Footer et Menu
     document.querySelector('footer').style.display = 'block';
+    document.getElementById('dropdown-menu').classList.add('hidden');
 
+    // Gestion des vues
     if (viewName === 'home') {
         views.home.classList.remove('hidden');
         updateAllRatings();
-    } else if (viewName === 'account') {
-        views.account.classList.remove('hidden');
-        updateAccountUI();
-    } else if (viewName === 'admin') {
+    } 
+    else if (viewName === 'profile') {
+        views.profile.classList.remove('hidden');
+        updateAccountUI(); // Vérifie si on affiche le Login ou le Formulaire
+    } 
+    else if (viewName === 'bookings') {
+        // Sécurité : Si pas connecté, on envoie vers le login
+        if (!state.user.isLoggedIn) {
+            switchView('profile');
+            alert("Veuillez vous connecter pour voir vos réservations.");
+            return;
+        }
+        views.bookings.classList.remove('hidden');
+        loadUserBookings(); // On charge les données seulement quand on ouvre la page
+    } 
+    else if (viewName === 'admin') {
         views.admin.classList.remove('hidden');
         loadAdminBookings();
-    } else if (viewName === 'detail') {
+    } 
+    else if (viewName === 'detail') {
         views.detail.classList.remove('hidden');
         window.scrollTo(0,0);
     }
 }
 
-// Génération dynamique du HTML pour l'accueil
-// Génération dynamique du HTML pour l'accueil
+/* --- 6. LISTING & DETAIL --- */
 function renderListings() {
     const container = document.getElementById('listings-container');
-    container.innerHTML = ''; // Reset pour ne pas afficher en double
+    container.innerHTML = ''; 
 
-    // CORRECTION ICI : On utilise Object.entries pour récupérer la "clé" (l'ID) correctement
+    // Utilisation de Object.entries pour récupérer la clé (id) correctement
     Object.entries(state.data).forEach(([key, item]) => {
         const card = document.createElement('div');
         card.className = 'listing-card';
-        
-        // On crée le HTML de la carte
         card.innerHTML = `
             <div class="image-container">
                 <img src="${item.photos[0]}" class="listing-img">
@@ -98,14 +116,8 @@ function renderListings() {
                 <div class="price"><strong>${item.price} €</strong> par nuit</div>
             </div>
         `;
-
-        // On ajoute l'événement CLIC en utilisant la "key" (villa ou studio)
-        // C'est ici que ça bloquait probablement avant
-        card.addEventListener('click', () => {
-            console.log("Clic détecté sur :", key); // Pour vérifier dans la console
-            openDetail(key);
-        });
-
+        // Clic sur la carte
+        card.addEventListener('click', () => openDetail(key));
         container.appendChild(card);
     });
 }
@@ -118,14 +130,19 @@ async function openDetail(id) {
     
     const item = state.data[id];
     
+    // Remplissage des infos
     document.getElementById('detail-title').innerText = item.title;
     document.getElementById('detail-loc').innerText = item.location;
     document.getElementById('detail-price').innerText = item.price;
-    document.getElementById('detail-desc').innerText = item.desc;
     document.getElementById('detail-main-img').src = item.photos[0];
+    
+    // Sécurité : vérifie que la boîte de description existe (HTML)
+    const descBox = document.getElementById('detail-desc');
+    if(descBox) descBox.innerText = item.desc;
     
     updateTotalDisplay();
     switchView('detail');
+    
     loadReviews(id);
     await syncCalendarDates(id);
     renderCalendar();
@@ -139,9 +156,9 @@ function changeDetailSlide(step) {
     document.getElementById('detail-main-img').src = photos[state.currentDetailPhotoIndex];
 }
 
-/* --- 6. LOGIQUE CALENDRIER --- */
+/* --- 7. CALENDRIER --- */
 async function syncCalendarDates(id) {
-    state.data[id].reservedDates = []; // Reset local
+    state.data[id].reservedDates = []; 
     const targetTitle = state.data[id].title;
     
     const { data: serverBookings } = await supabase
@@ -180,7 +197,6 @@ function renderCalendar() {
         else if(isBooked) box.classList.add('booked');
         else {
             box.classList.add('free');
-            // Gestion visuelle sélection
             if(state.booking.start===d || state.booking.end===d) box.classList.add('selected-endpoint');
             if(state.booking.start && state.booking.end && d>state.booking.start && d<state.booking.end) box.classList.add('in-range');
             
@@ -214,12 +230,12 @@ function updateTotalDisplay() {
     }
 }
 
-/* --- 7. AUTH & USER --- */
+/* --- 8. AUTHENTIFICATION --- */
 function checkAuthOnLoad() {
     if(state.user.isLoggedIn) {
         if(state.user.email === "tonyflr1@gmail.com") {
             document.getElementById('admin-btn-container').classList.remove('hidden');
-            document.getElementById('admin-btn-container').style.display = 'flex'; // Force flex
+            document.getElementById('admin-btn-container').style.display = 'flex';
             checkAdminNotifs();
         }
         updateAccountUI();
@@ -233,7 +249,6 @@ function handleLogin() {
     state.user.isLoggedIn = true; 
     state.user.email = mail;
     
-    // NOTE: C'est une sécurité "client-side" très faible. À l'avenir, utiliser Supabase Auth.
     if(state.user.email === "tonyflr1@gmail.com") { 
         state.user.firstname = "Admin"; 
         document.getElementById('admin-btn-container').classList.remove('hidden');
@@ -247,22 +262,46 @@ function handleLogin() {
     
     localStorage.setItem('site_user', JSON.stringify(state.user));
     updateAccountUI();
+    switchView('home'); // Redirection accueil après login
 }
 
+function handleLogout() {
+    localStorage.removeItem('site_user');
+    state.user = { isLoggedIn: false, firstname: "" };
+    document.getElementById('login-email').value="";
+    document.getElementById('admin-btn-container').classList.add('hidden');
+    
+    // Ferme le menu dropdown
+    document.getElementById('dropdown-menu').classList.add('hidden');
+    
+    alert("Vous êtes déconnecté.");
+    updateAccountUI();
+    switchView('profile'); // Retour à la page de connexion
+}
+
+// Mise à jour du bouton compte (Avec le nouveau Dropdown)
 function updateAccountUI() {
+    const btnHtml = document.getElementById('header-account-btn');
+
     if(state.user.isLoggedIn) {
+        // UI Connecté : Affiche le Prénom + Flèche vers le bas
         document.getElementById('login-section').classList.add('hidden'); 
         document.getElementById('profile-section').classList.remove('hidden');
         
         document.getElementById('user-email').value = state.user.email; 
         document.getElementById('user-firstname').value = state.user.firstname || "";
-        document.getElementById('header-account-btn').innerHTML = '<i class="fas fa-user-check"></i> ' + (state.user.firstname || "Compte");
+        
+        // Structure HTML du bouton connecté
+        btnHtml.innerHTML = `<i class="fas fa-user-check" style="color:#28a745;"></i> <span>${state.user.firstname || "Compte"}</span> <i class="fas fa-chevron-down" style="font-size:0.8em; margin-left:5px;"></i>`;
         
         loadUserBookings();
     } else { 
+        // UI Déconnecté
         document.getElementById('login-section').classList.remove('hidden'); 
         document.getElementById('profile-section').classList.add('hidden');
-        document.getElementById('header-account-btn').innerHTML = '<i class="fas fa-user-circle"></i> Mon Compte';
+        
+        // Structure HTML du bouton déconnecté
+        btnHtml.innerHTML = `<i class="fas fa-user-circle"></i> <span>Mon Compte</span>`;
     }
 }
 
@@ -272,7 +311,6 @@ async function loadUserBookings() {
     if(bookings && bookings.length > 0) {
         bookings.forEach(b => {
             let badge = b.status === "En attente" ? "pending" : (b.status === "Confirmé" ? "confirmed" : "refused");
-            // Utilisation d'un data-attribute pour le bouton
             let btn = (b.status === "Confirmé" && !b.rating) ? `<button class="btn-rate" data-review-id="${b.id}">Laisser un avis</button>` : "";
             
             html += `<div class="history-card">
@@ -293,7 +331,6 @@ async function loadUserBookings() {
     const historyDiv = document.getElementById('booking-history');
     historyDiv.innerHTML = html;
 
-    // Délégation d'événement pour les boutons dynamiques "Laisser un avis"
     historyDiv.querySelectorAll('.btn-rate').forEach(btn => {
         btn.addEventListener('click', (e) => {
             openReviewModal(e.target.dataset.reviewId);
@@ -301,64 +338,98 @@ async function loadUserBookings() {
     });
 }
 
-/* --- 8. EVENTS LISTENERS (Centralisation) --- */
+/* --- 9. EVENT LISTENERS (Centralisation) --- */
+/* --- 9. EVENT LISTENERS (Mise à jour) --- */
 function setupEventListeners() {
-    // Navigation
-    document.getElementById('logo-btn').addEventListener('click', () => switchView('home'));
-    document.getElementById('footer-home-link').addEventListener('click', (e) => { e.preventDefault(); switchView('home'); });
     
-    document.getElementById('header-account-btn').addEventListener('click', () => switchView('account'));
-    document.getElementById('footer-account-link').addEventListener('click', (e) => { e.preventDefault(); switchView('account'); });
-    document.getElementById('account-back-btn').addEventListener('click', () => switchView('home'));
+    // --- NAVIGATION BASIQUE ---
+    // Bouton Logo
+    document.getElementById('logo-btn').addEventListener('click', () => switchView('home'));
+    
+    // Boutons Retour (On vérifie s'ils existent avant d'ajouter le clic pour éviter les bugs)
+    const btnDetailBack = document.getElementById('detail-back-btn');
+    if(btnDetailBack) btnDetailBack.addEventListener('click', () => switchView('home'));
 
+    const btnProfileBack = document.getElementById('profile-back-btn'); // ID corrigé pour le profil
+    if(btnProfileBack) btnProfileBack.addEventListener('click', () => switchView('home'));
+
+    const btnBookingsBack = document.getElementById('bookings-back-btn'); // Nouveau bouton réservations
+    if(btnBookingsBack) btnBookingsBack.addEventListener('click', () => switchView('home')); // Retourne à l'accueil (ou 'profile' si tu préfères)
+
+    const btnAdminBack = document.getElementById('admin-back-btn');
+    if(btnAdminBack) btnAdminBack.addEventListener('click', () => switchView('home'));
+
+    // --- MENU DÉROULANT ---
+    const btnAccount = document.getElementById('header-account-btn');
+    const menu = document.getElementById('dropdown-menu');
+
+    if(btnAccount) {
+        btnAccount.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if(!state.user.isLoggedIn) {
+                switchView('profile');
+            } else {
+                menu.classList.toggle('hidden');
+            }
+        });
+    }
+
+    // Liens du menu
+    document.getElementById('menu-home').addEventListener('click', (e) => { e.preventDefault(); switchView('home'); });
+    document.getElementById('menu-account').addEventListener('click', (e) => { e.preventDefault(); switchView('profile'); });
+    document.getElementById('menu-bookings').addEventListener('click', (e) => { e.preventDefault(); switchView('bookings'); });
+    document.getElementById('menu-logout').addEventListener('click', (e) => { e.preventDefault(); handleLogout(); });
+
+    // Fermeture menu au clic extérieur
+    document.addEventListener('click', (e) => {
+        if (menu && !menu.classList.contains('hidden') && btnAccount && !btnAccount.contains(e.target)) {
+            menu.classList.add('hidden');
+        }
+    });
+
+    // --- FOOTER ---
+    document.getElementById('footer-home-link').addEventListener('click', (e) => { e.preventDefault(); switchView('home'); });
+    document.getElementById('footer-account-link').addEventListener('click', (e) => { e.preventDefault(); switchView('profile'); });
     document.getElementById('admin-btn-container').addEventListener('click', () => switchView('admin'));
-    document.getElementById('admin-back-btn').addEventListener('click', () => switchView('home'));
 
-    // Detail View
-    document.getElementById('detail-back-btn').addEventListener('click', () => switchView('home'));
+    // --- DÉTAIL / SLIDER ---
     document.getElementById('detail-prev-photo').addEventListener('click', (e) => { e.stopPropagation(); changeDetailSlide(-1); });
     document.getElementById('detail-next-photo').addEventListener('click', (e) => { e.stopPropagation(); changeDetailSlide(1); });
     document.getElementById('detail-lightbox-trigger').addEventListener('click', () => openLightbox(state.currentLogementId));
     
-    // Calendar
+    // --- CALENDRIER ---
     document.getElementById('cal-prev').addEventListener('click', () => { state.displayedDate.setMonth(state.displayedDate.getMonth()-1); renderCalendar(); });
     document.getElementById('cal-next').addEventListener('click', () => { state.displayedDate.setMonth(state.displayedDate.getMonth()+1); renderCalendar(); });
     
-    // Booking Action
+    // --- ACTIONS (Login, Booking, Save) ---
     document.getElementById('btn-confirm-booking').addEventListener('click', confirmBooking);
-
-    // Auth
     document.getElementById('btn-login').addEventListener('click', handleLogin);
-    document.getElementById('btn-logout').addEventListener('click', () => {
-        localStorage.removeItem('site_user');
-        state.user = { isLoggedIn: false };
-        document.getElementById('login-email').value="";
-        document.getElementById('admin-btn-container').classList.add('hidden');
-        updateAccountUI();
-    });
+    // Note: btn-logout est géré dans le menu déroulant maintenant, mais on garde celui du profil au cas où
+    const btnLogoutProfile = document.getElementById('btn-logout');
+    if(btnLogoutProfile) btnLogoutProfile.addEventListener('click', handleLogout);
+    
     document.getElementById('btn-save-profile').addEventListener('click', () => {
         state.user.firstname = document.getElementById('user-firstname').value;
         state.user.lastname = document.getElementById('user-lastname').value;
         state.user.phone = document.getElementById('user-phone').value;
         localStorage.setItem('site_user', JSON.stringify(state.user));
         alert("Profil mis à jour !");
+        updateAccountUI();
     });
 
-    // Reviews Modal
+    // --- MODALS & COOKIES ---
     document.getElementById('btn-cancel-review').addEventListener('click', () => document.getElementById('review-modal').classList.add('hidden'));
     document.getElementById('btn-submit-review').addEventListener('click', submitReview);
 
-    // Lightbox
     document.getElementById('lb-close').addEventListener('click', closeLightbox);
     document.getElementById('lb-prev-btn').addEventListener('click', () => changeLightboxSlide(-1));
     document.getElementById('lb-next-btn').addEventListener('click', () => changeLightboxSlide(1));
     
-    // Cookies
     document.getElementById('cookie-no').addEventListener('click', () => handleCookies(false));
     document.getElementById('cookie-yes').addEventListener('click', () => handleCookies(true));
 }
 
-/* --- AUTRES FONCTIONS (Admin, Reviews, etc.) --- */
+/* --- 10. ACTIONS FONCTIONNELLES --- */
 async function confirmBooking() {
     if(!state.user.isLoggedIn) { alert("Connectez-vous"); switchView('account'); return; }
     
@@ -388,32 +459,7 @@ async function confirmBooking() {
     }
 }
 
-// Lightbox Logic
-function openLightbox(id) { 
-    state.lightbox.id = id; 
-    state.lightbox.index = 0; 
-    updateLb(); 
-    document.getElementById('lightbox').classList.remove('hidden'); 
-    document.getElementById('lightbox').style.display = 'flex'; // Force flex
-}
-function closeLightbox() { 
-    document.getElementById('lightbox').classList.add('hidden'); 
-    document.getElementById('lightbox').style.display = ''; 
-}
-function changeLightboxSlide(d) { 
-    state.lightbox.index += d; 
-    const p = state.data[state.lightbox.id].photos; 
-    if(state.lightbox.index < 0) state.lightbox.index = p.length-1; 
-    if(state.lightbox.index >= p.length) state.lightbox.index = 0; 
-    updateLb(); 
-}
-function updateLb() { 
-    const p = state.data[state.lightbox.id].photos;
-    document.getElementById('lightbox-img').src = p[state.lightbox.index]; 
-    document.getElementById('lightbox-caption').innerText = `${state.data[state.lightbox.id].title} (${state.lightbox.index+1}/${p.length})`; 
-}
-
-// Admin & Reviews (Simplifiés)
+// Admin / Review / Lightbox
 async function loadAdminBookings() {
     const list = document.getElementById('admin-list');
     const { data: bookings, error } = await supabase.from('bookings').select('*').eq('status', 'En attente');
@@ -438,7 +484,6 @@ async function loadAdminBookings() {
     list.innerHTML = html;
 }
 
-// Nouvelle fonction générique pour valider/refuser
 async function adminAction(id, status) {
     await supabase.from('bookings').update({ status: status }).eq('id', id);
     alert("Statut mis à jour : " + status);
@@ -458,7 +503,6 @@ async function checkAdminNotifs() {
     }
 }
 
-// Reviews
 function openReviewModal(id) { 
     state.tempReviewId = id; 
     document.getElementById('review-modal').classList.remove('hidden'); 
@@ -502,6 +546,25 @@ async function updateAllRatings() {
             if(el) el.innerText = (t/r.length).toFixed(1); 
         }
     });
+}
+
+function openLightbox(id) { 
+    state.lightbox.id = id; state.lightbox.index = 0; updateLb(); 
+    document.getElementById('lightbox').classList.remove('hidden'); 
+    document.getElementById('lightbox').style.display = 'flex'; 
+}
+function closeLightbox() { document.getElementById('lightbox').classList.add('hidden'); document.getElementById('lightbox').style.display = ''; }
+function changeLightboxSlide(d) { 
+    state.lightbox.index += d; 
+    const p = state.data[state.lightbox.id].photos; 
+    if(state.lightbox.index < 0) state.lightbox.index = p.length-1; 
+    if(state.lightbox.index >= p.length) state.lightbox.index = 0; 
+    updateLb(); 
+}
+function updateLb() { 
+    const p = state.data[state.lightbox.id].photos;
+    document.getElementById('lightbox-img').src = p[state.lightbox.index]; 
+    document.getElementById('lightbox-caption').innerText = `${state.data[state.lightbox.id].title} (${state.lightbox.index+1}/${p.length})`; 
 }
 
 function checkCookieConsent() { if(!localStorage.getItem('cookie_consent')) { document.getElementById('cookie-banner').classList.remove('hidden'); document.getElementById('cookie-banner').style.display='flex'; }}

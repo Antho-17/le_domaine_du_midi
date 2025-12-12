@@ -225,3 +225,95 @@ footer { background-color: #222; color: #fff; padding: 50px 0 20px 0; margin-top
     border-radius: 0 !important;
 }
 
+/* =========================================
+   📱 OPTIMISATION MOBILE (RESPONSIVE)
+   ========================================= */
+
+@media (max-width: 768px) {
+
+    /* 1. Ajustement global des espacements */
+    .container {
+        padding: 0 15px; /* Moins de marge sur les côtés */
+        margin-top: 15px;
+    }
+
+    header {
+        padding: 10px 15px; /* Header plus compact */
+        font-size: 0.9em;   /* Texte un peu plus petit */
+    }
+
+    .logo {
+        font-size: 1.2em; /* Logo moins envahissant */
+    }
+
+    /* 2. Page de Détail : On empile tout ! */
+    .detail-layout {
+        flex-direction: column; /* Les éléments passent l'un sous l'autre */
+        gap: 20px;
+    }
+
+    .detail-images, .detail-info {
+        width: 100%;       /* Ils prennent toute la largeur */
+        min-width: 0;      /* Évite les débordements */
+    }
+
+    .image-container {
+        aspect-ratio: 16/9; /* Format plus cinéma sur mobile */
+    }
+
+    /* 3. La Boîte de Réservation */
+    .booking-box {
+        position: static;  /* On enlève le côté "collant" (sticky) qui gêne sur mobile */
+        margin-top: 0;
+        box-shadow: none;  /* Plus léger visuellement */
+        border: 1px solid #eee;
+        padding: 15px;     /* Moins de rembourrage interne */
+    }
+    
+    #detail-view .booking-box {
+        position: relative; 
+        top: 0;
+    }
+
+    /* 4. Le Calendrier (Grossir les cases pour les doigts) */
+    .day {
+        font-size: 0.85em;
+        font-weight: 500;
+        /* On s'assure que les cases restent carrées */
+        height: auto; 
+        aspect-ratio: 1;
+    }
+    
+    .calendar-header {
+        margin-bottom: 10px;
+    }
+
+    /* 5. Le Slider (Activités) */
+    .slider {
+        height: 200px; /* Un peu moins haut */
+    }
+    .slide {
+        width: 250px; /* Cartes un peu moins larges */
+        height: 180px;
+    }
+
+    /* 6. Admin Panel */
+    #admin-view .booking-box {
+        width: 100%;
+        box-sizing: border-box;
+    }
+    
+    /* 7. Boutons et Inputs plus gros (UX Mobile) */
+    .action-btn, .form-input, .month-btn {
+        min-height: 44px; /* Taille minimale recommandée par Apple pour le tactile */
+    }
+    
+    .back-btn {
+        margin-bottom: 10px;
+        padding: 10px;
+        background: #fff;
+        border-radius: 8px;
+        border: 1px solid #eee;
+        justify-content: center; /* Centre le bouton retour */
+    }
+}

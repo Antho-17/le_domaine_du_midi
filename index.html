@@ -4,10 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reservation - Le domaine du midi</title>
-    
     <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -23,7 +21,6 @@
             <div id="header-account-btn">
                 <i class="fas fa-user-circle"></i> <span>Mon Compte</span>
             </div>
-            
             <div id="dropdown-menu" class="dropdown-content hidden">
                 <a href="#" id="menu-home"><i class="fas fa-home"></i> Accueil</a>
                 <a href="#" id="menu-account"><i class="fas fa-user-cog"></i> Mon Compte</a>
@@ -39,9 +36,7 @@
 
     <div id="home-view" class="view-section">
         <h2 style="margin-bottom: 30px;">Hébergements disponibles</h2>
-        
         <div id="listings-container" class="listings-grid"></div>
-
         <div class="activities-section">
             <h3 class="activities-title">À découvrir autour du domaine</h3>
             <div class="slider">
@@ -106,20 +101,16 @@
         </div>
     </div> 
 
-<div id="profile-view" class="view-section hidden">
+    <div id="profile-view" class="view-section hidden">
         <button class="back-btn" id="profile-back-btn"><i class="fas fa-arrow-left"></i> Retour</button>
-        
         <div id="login-section">
             <h2 style="text-align: center;">Connectez-vous</h2>
             <div class="booking-box">
-                <label class="input-label">Email</label>
-                <input type="email" id="login-email" class="form-input" placeholder="email@exemple.com">
-                <label class="input-label">Mot de passe</label>
-                <input type="password" id="login-pass" class="form-input" placeholder="••••">
+                <label class="input-label">Email</label><input type="email" id="login-email" class="form-input" placeholder="email@exemple.com">
+                <label class="input-label">Mot de passe</label><input type="password" id="login-pass" class="form-input" placeholder="••••">
                 <button class="action-btn" id="btn-login" style="background: #384fff; color: white;">Continuer</button>
             </div>
         </div>
-
         <div id="profile-section" class="hidden">
             <h1 style="margin-bottom: 20px;">Mon Profil</h1>
             <div class="booking-box">
@@ -129,7 +120,6 @@
                 </div>
                 <label class="input-label">Téléphone</label><input type="tel" id="user-phone" class="form-input">
                 <label class="input-label">Email</label><input type="email" id="user-email" class="form-input" disabled style="background:#f0f0f0;">
-                
                 <button class="action-btn" id="btn-save-profile" style="background: #222; color: white;">Enregistrer les modifications</button>
                 <button id="btn-logout" style="width:100%; margin-top:15px; padding:12px; border:1px solid #ffebee; color: #c62828; border-radius:8px; cursor:pointer; background:#fff5f5; font-weight:bold;">Se déconnecter</button>
             </div>
@@ -139,15 +129,37 @@
     <div id="bookings-view" class="view-section hidden">
         <button class="back-btn" id="bookings-back-btn"><i class="fas fa-arrow-left"></i> Retour</button>
         <h1 style="margin-bottom: 20px;">Mes Réservations</h1>
-        
-        <div id="booking-history">
-            <p style="text-align:center; color:#666;">Chargement...</p>
-        </div>
+        <div id="booking-history"><p style="text-align:center; color:#666;">Chargement...</p></div>
     </div>
 
     <div id="admin-view" class="view-section hidden">
         <button class="back-btn" id="admin-back-btn"><i class="fas fa-arrow-left"></i> Retour</button>
         <h1>Tableau de bord Administrateur</h1>
+        
+        <div class="booking-box" style="margin-top: 20px; border-left: 5px solid #222;">
+            <h3>🔒 Bloquer une période (Fermeture/Travaux)</h3>
+            <label class="input-label">Choisir le logement</label>
+            <select id="admin-block-id" class="form-input">
+                <option value="villa">Le Gecko (Rez de chaussée)</option>
+                <option value="studio">La Cigale (1er étage)</option>
+            </select>
+            
+            <div class="calendar-header" style="margin-top:10px;">
+                <button class="month-btn" id="admin-cal-prev"><i class="fas fa-chevron-left"></i></button>
+                <div id="admin-month-display" class="month-title">Mois</div>
+                <button class="month-btn" id="admin-cal-next"><i class="fas fa-chevron-right"></i></button>
+            </div>
+            
+            <div id="admin-calendar-wrapper" class="calendar-grid"></div>
+            
+            <div style="margin: 15px 0; font-weight:bold; color:#222;">
+                Sélection : <span id="admin-selection-text" style="color:#666;">Aucune date sélectionnée</span>
+            </div>
+
+            <button class="action-btn" id="btn-admin-block" style="background:#222; color:white;">Verrouiller ces dates</button>
+        </div>
+
+        <h2 style="margin-top: 40px;">Demandes en attente</h2>
         <div id="admin-list" style="margin-top: 30px;"></div>
     </div>
 
@@ -197,6 +209,5 @@
 </div>
 
 <script src="script.js"></script>
-
 </body>
 </html>

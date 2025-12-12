@@ -199,3 +199,29 @@ footer { background-color: #222; color: #fff; padding: 50px 0 20px 0; margin-top
     color: #384fff;          /* Devient bleu au survol */
     transform: translateX(-5px); /* Petite animation vers la gauche */
 }
+
+/* --- CORRECTION CALENDRIER ADMIN --- */
+
+/* On cible spécifiquement la boîte de blocage dans l'admin */
+#admin-view .booking-box {
+    max-width: 380px;       /* Largeur idéale, comme sur la page détail */
+    margin: 20px auto;      /* Centré horizontalement */
+    padding: 20px;
+}
+
+/* On s'assure que les ronds noirs de sélection Admin soient propres */
+.day.admin-selected {
+    background-color: #222 !important;
+    color: white !important;
+    border-radius: 50%;
+    font-weight: bold;
+    transform: none; /* On enlève le zoom qui pouvait faire "gros" */
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
+.day.admin-range {
+    background-color: #f0f0f0 !important;
+    color: black !important;
+    border-radius: 0 !important;
+}
+

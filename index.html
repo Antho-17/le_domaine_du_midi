@@ -10,6 +10,15 @@
 </head>
 <body>
 
+<div id="welcome-screen">
+    <div class="welcome-overlay"></div>
+    <div class="welcome-content">
+        <h1 class="fade-in">Le Domaine du Midi</h1>
+        <p class="fade-in delay">Entre terre et mer, une évasion unique sous le soleil de l'Occitanie.</p>
+        <div class="scroll-indicator fade-in delay-2">Cliquez pour entrer <i class="fas fa-chevron-right"></i></div>
+    </div>
+</div>
+
 <header>
     <div class="logo" id="logo-btn">Le domaine du midi</div>
     <div class="header-actions">
@@ -17,6 +26,7 @@
             <i class="fas fa-shield-alt"></i> Admin
             <div id="admin-notif" class="notif-badge hidden">0</div>
         </div>
+        
         <div class="account-dropdown">
             <div id="header-account-btn">
                 <i class="fas fa-user-circle"></i> <span>Mon Compte</span>
@@ -35,8 +45,19 @@
 <div class="container">
 
     <div id="home-view" class="view-section">
+        
+        <div class="hero-banner">
+            <div class="hero-bg"></div>
+            <div class="hero-text">
+                <h1>Bienvenue au Domaine</h1>
+                <p>Détente, Soleil & Nature en Occitanie</p>
+            </div>
+        </div>
+
         <h2 style="margin-bottom: 30px;">Hébergements disponibles</h2>
+        
         <div id="listings-container" class="listings-grid"></div>
+
         <div class="activities-section">
             <h3 class="activities-title">À découvrir autour du domaine</h3>
             <div class="slider">
@@ -70,6 +91,7 @@
                     <div style="display:flex; justify-content:space-between; align-items:baseline;">
                         <span style="font-size: 1.4em; font-weight: bold;"><span id="detail-price">0</span>€</span><span>/ nuit</span>
                     </div>
+                    
                     <div style="margin-top: 20px;">
                        <div class="calendar-header">
                              <button class="month-btn" id="cal-prev"><i class="fas fa-chevron-left"></i></button>
@@ -79,6 +101,7 @@
                         <div id="calendar-wrapper" class="calendar-grid"></div>
                         <div class="legend"><span><span class="dot" style="background:#333;"></span>Choix</span><span><span class="dot" style="background:#ddd; text-decoration:line-through;"></span>Occupé</span></div>
                     </div>
+
                     <div id="total-block" class="total-display hidden">
                         <div style="display:flex; justify-content:space-between;">
                             <span id="nights-count">0 nuits</span><span id="total-price-display">0 €</span>
@@ -103,6 +126,7 @@
 
     <div id="profile-view" class="view-section hidden">
         <button class="back-btn" id="profile-back-btn"><i class="fas fa-arrow-left"></i> Retour</button>
+        
         <div id="login-section">
             <h2 style="text-align: center;">Connectez-vous</h2>
             <div class="booking-box">
@@ -111,6 +135,7 @@
                 <button class="action-btn" id="btn-login" style="background: #384fff; color: white;">Continuer</button>
             </div>
         </div>
+
         <div id="profile-section" class="hidden">
             <h1 style="margin-bottom: 20px;">Mon Profil</h1>
             <div class="booking-box">
@@ -136,7 +161,7 @@
         <button class="back-btn" id="admin-back-btn"><i class="fas fa-arrow-left"></i> Retour</button>
         <h1>Tableau de bord Administrateur</h1>
         
-        <div class="booking-box" style="margin-top: 20px; border-left: 5px solid #222;">
+        <div class="booking-box">
             <h3>🔒 Bloquer une période (Fermeture/Travaux)</h3>
             <label class="input-label">Choisir le logement</label>
             <select id="admin-block-id" class="form-input">

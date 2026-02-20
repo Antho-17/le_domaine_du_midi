@@ -419,8 +419,13 @@ body {
 }
 
 /* 2. Typographie améliorée */
-h1, h2, h3 {
-    color: #1a1a1a;
+h1  {
+    color: #384fff;
+    letter-spacing: -0.5px; /* Rapproche légèrement les lettres (style moderne) */
+}
+
+h2, h3 {
+    color: #000;
     letter-spacing: -0.5px; /* Rapproche légèrement les lettres (style moderne) */
 }
 

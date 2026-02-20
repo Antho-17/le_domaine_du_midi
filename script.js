@@ -123,12 +123,18 @@ function changeDetailSlide(step) {
     document.getElementById('detail-main-img').src = photos[state.currentDetailPhotoIndex];
 }
 
+// --- HELPER DATES ---
+// Génère une date ISO "YYYY-MM-DD" à partir de l'année, mois (0-indexé) et jour
+function toISO(year, month, day) {
+    return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
 // --- CALENDRIER CLIENT ---
 async function syncCalendarDates(id) {
     state.data[id].reservedDates = []; 
-    // CORRECTION ICI : Utilisation de supabaseClient
     const { data: serverBookings } = await supabaseClient.from('bookings').select('booked_days').eq('title', state.data[id].title).neq('status', 'Refusé');
     if (serverBookings) {
+        // booked_days contient maintenant des dates ISO complètes "YYYY-MM-DD"
         serverBookings.forEach(booking => { if (booking.booked_days) state.data[id].reservedDates.push(...booking.booked_days); });
     }
 }
@@ -146,7 +152,8 @@ function renderCalendar() {
         let box=document.createElement('div'); box.className='day'; box.innerText=d;
         let dateObj = new Date(year, month, d);
         let isPast = dateObj < new Date().setHours(0,0,0,0);
-        let isBooked = state.data[state.currentLogementId].reservedDates.includes(d) && month===new Date().getMonth();
+        // Comparaison sur la date ISO complète — fonctionne sur tous les mois et années
+        let isBooked = state.data[state.currentLogementId].reservedDates.includes(toISO(year, month, d));
         if(isPast) box.classList.add('past');
         else if(isBooked) box.classList.add('booked');
         else {
@@ -179,12 +186,16 @@ function updateTotalDisplay() {
 // --- RÉSERVATION ACTION ---
 async function confirmBooking() {
     if(!state.user.isLoggedIn) { alert("Connectez-vous"); switchView('profile'); return; }
-    let daysList = []; for(let i=state.booking.start; i<state.booking.end; i++) daysList.push(i);
+    // Génération des dates ISO complètes pour chaque jour réservé
+    const year = state.displayedDate.getFullYear();
+    const month = state.displayedDate.getMonth();
+    let daysList = [];
+    for(let i = state.booking.start; i < state.booking.end; i++) daysList.push(toISO(year, month, i));
     const item = state.data[state.currentLogementId];
-    
-    // CORRECTION ICI : Utilisation de supabaseClient
+    const dateStartFR = new Date(year, month, state.booking.start).toLocaleDateString('fr-FR');
+    const dateEndFR   = new Date(year, month, state.booking.end).toLocaleDateString('fr-FR');
     const { error } = await supabaseClient.from('bookings').insert({
-        title: item.title, dates: `Du ${state.booking.start} au ${state.booking.end}`, 
+        title: item.title, dates: `Du ${dateStartFR} au ${dateEndFR}`,
         price: ((state.booking.end - state.booking.start) * item.price) + " €",
         client_name: (document.getElementById('user-firstname').value || state.user.firstname), 
         client_email: state.user.email, client_phone: document.getElementById('user-phone').value,
@@ -208,7 +219,7 @@ function renderAdminCalendar() {
     for(let d=1; d<=daysInMonth; d++) {
         let box=document.createElement('div'); box.className='day'; box.innerText=d;
         let isPast = new Date(year, month, d) < new Date().setHours(0,0,0,0);
-        let isAlreadyBooked = existingBookings.includes(d) && month === new Date().getMonth();
+        let isAlreadyBooked = existingBookings.includes(toISO(year, month, d));
         if(isPast) { box.classList.add('past'); }
         else if (isAlreadyBooked) { box.classList.add('booked'); box.title = "Déjà réservé"; }
         else {
@@ -226,8 +237,14 @@ function selectAdminDate(d) {
     else if(d < state.admin.start) { state.admin.start = d; state.admin.end = null; }
     else { state.admin.end = d; }
     const txt = document.getElementById('admin-selection-text');
-    if(state.admin.start && state.admin.end) { txt.innerText = `Du ${state.admin.start} au ${state.admin.end}`; txt.style.color = "#222"; }
-    else if (state.admin.start) { txt.innerText = `Début : le ${state.admin.start} (cliquez sur la fin)`; }
+    const y = state.admin.displayedDate.getFullYear(), m = state.admin.displayedDate.getMonth();
+    if(state.admin.start && state.admin.end) {
+        const s = new Date(y,m,state.admin.start).toLocaleDateString('fr-FR');
+        const e = new Date(y,m,state.admin.end).toLocaleDateString('fr-FR');
+        txt.innerText = `Du ${s} au ${e}`; txt.style.color = "#222";
+    } else if (state.admin.start) {
+        txt.innerText = `Début : le ${new Date(y,m,state.admin.start).toLocaleDateString('fr-FR')} (cliquez sur la fin)`;
+    }
     else { txt.innerText = "Aucune date sélectionnée"; }
     renderAdminCalendar();
 }
@@ -236,13 +253,17 @@ async function adminBlockDates() {
     const start = state.admin.start;
     const end = state.admin.end;
     if(!start || !end) return alert("Veuillez sélectionner une période.");
-    let daysList = []; for(let i=start; i<=end; i++) daysList.push(i);
     const item = state.data[document.getElementById('admin-block-id').value];
-    
-    // CORRECTION ICI : Utilisation de supabaseClient
+    // Génération des dates ISO complètes pour chaque jour bloqué
+    const year = state.admin.displayedDate.getFullYear();
+    const month = state.admin.displayedDate.getMonth();
+    let daysList = [];
+    for(let i = start; i <= end; i++) daysList.push(toISO(year, month, i));
+    const dateStartFR = new Date(year, month, start).toLocaleDateString('fr-FR');
+    const dateEndFR   = new Date(year, month, end).toLocaleDateString('fr-FR');
     const { error } = await supabaseClient.from('bookings').insert({
-        title: item.title, dates: `Fermeture du ${start} au ${end}`, price: "0 €", 
-        client_name: "⛔ FERMETURE ADMIN", client_email: state.user.email, client_phone: "Admin", status: "Fermé", 
+        title: item.title, dates: `Fermeture du ${dateStartFR} au ${dateEndFR}`, price: "0 €",
+        client_name: "⛔ FERMETURE ADMIN", client_email: state.user.email, client_phone: "Admin", status: "Fermé",
         img: item.photos[0], booked_days: daysList
     });
 
@@ -282,7 +303,7 @@ async function checkAdminNotifs() {
 // --- AUTH & USER ---
 function checkAuthOnLoad() {
     if(state.user.isLoggedIn) {
-        if(state.user.email === "tonyflr1@gmail.com") {
+        if(state.user.isAdmin) {
             document.getElementById('admin-btn-container').classList.remove('hidden');
             document.getElementById('admin-btn-container').style.display = 'flex';
             checkAdminNotifs();
@@ -291,13 +312,22 @@ function checkAuthOnLoad() {
     }
 }
 
-function handleLogin() {
+async function handleLogin() {
     const mail = document.getElementById('login-email').value;
     if(mail.length < 3) return alert("Email invalide");
-    state.user.isLoggedIn = true; state.user.email = mail;
-    if(state.user.email === "tonyflr1@gmail.com") { state.user.firstname = "Admin"; alert("Mode Admin !"); } else { state.user.firstname = "Client"; alert("Connexion réussie"); }
+    
+    // Vérification du rôle admin dans Supabase
+    const { data: adminRow } = await supabaseClient.from('admins').select('email').eq('email', mail).single();
+    const isAdmin = !!adminRow;
+
+    state.user.isLoggedIn = true;
+    state.user.email = mail;
+    state.user.isAdmin = isAdmin;
+    state.user.firstname = isAdmin ? "Admin" : "Client";
+
     localStorage.setItem('site_user', JSON.stringify(state.user));
-    updateAccountUI(); switchView('home'); 
+    alert(isAdmin ? "Bienvenue, Admin !" : "Connexion réussie !");
+    updateAccountUI(); switchView('home');
 }
 
 function handleLogout() {
@@ -318,7 +348,7 @@ function updateAccountUI() {
         document.getElementById('user-email').value = state.user.email; 
         document.getElementById('user-firstname').value = state.user.firstname || "";
         btnHtml.innerHTML = `<i class="fas fa-user-check" style="color:#28a745;"></i> <span>${state.user.firstname || "Compte"}</span> <i class="fas fa-chevron-down" style="font-size:0.8em; margin-left:5px;"></i>`;
-        if(state.user.email === "tonyflr1@gmail.com") { adminBtn.classList.remove('hidden'); adminBtn.style.display = 'flex'; } else { adminBtn.classList.add('hidden'); }
+        if(state.user.isAdmin) { adminBtn.classList.remove('hidden'); adminBtn.style.display = 'flex'; } else { adminBtn.classList.add('hidden'); }
         loadUserBookings();
     } else { 
         document.getElementById('login-section').classList.remove('hidden'); 
